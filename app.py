@@ -41,7 +41,10 @@ SEV_ACTION = {
     "Berat":  "PRIORITAS TINGGI. Kirim ambulans + tim medis segera. Koordinasi RS terdekat.",
 }
 
-# HEADER
+# Warna natural untuk semua bagan
+ACCENT = "#2E8B57"  # sea green
+
+#HEADER
 st.title("Prediksi Tingkat Keparahan Kecelakaan")
 st.caption("Smart City · Dinas Perhubungan — sistem peringatan dini alokasi ambulans dan petugas")
 st.divider()
@@ -101,10 +104,10 @@ with tab_pred:
             # Notifikasi natural bawaan Streamlit (hijau/kuning/merah semantik, tanpa palette custom)
             notify = {"Ringan": st.success, "Sedang": st.warning, "Berat": st.error}[label]
             notify(f"Prediksi tingkat keparahan: **{label.upper()}**")
-            st.info(f"Rekomendasi aksi: {SEV_ACTION[label]}")
+            st.markdown(f"**Rekomendasi aksi:** {SEV_ACTION[label]}")
             if proba is not None:
                 pr = pd.DataFrame({"Kelas": class_names, "Probabilitas": proba})
-                st.bar_chart(pr.set_index("Kelas"))
+                st.bar_chart(pr.set_index("Kelas"), color=ACCENT)
                 st.caption("Distribusi probabilitas tiap kelas.")
         else:
             st.write("Klik tombol untuk menjalankan prediksi.")
@@ -169,7 +172,7 @@ with tab_eksplor:
             with g1:
                 st.markdown("**Distribusi Tingkat Keparahan**")
                 dist = fdf["tingkat_keparahan"].value_counts().reindex(class_names).fillna(0)
-                st.bar_chart(dist)
+                st.bar_chart(dist, color=ACCENT)
             with g2:
                 dim = st.selectbox("Lihat persen Berat per dimensi",
                                    ["kondisi_cuaca", "jenis_kendaraan", "kota",
@@ -178,7 +181,7 @@ with tab_eksplor:
                         .apply(lambda s: (s == "Berat").mean() * 100)
                         .round(1).sort_values(ascending=False))
                 st.markdown(f"**Persen Berat per {dim}**")
-                st.bar_chart(rate)
+                st.bar_chart(rate, color=ACCENT)
 
             st.markdown("**Data Terfilter**")
             st.dataframe(fdf, use_container_width=True, height=280)
