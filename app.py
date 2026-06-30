@@ -1,9 +1,30 @@
 import numpy as np
 import pandas as pd
 import streamlit as st
+import altair as alt
 import joblib
 
 st.set_page_config(page_title="Prediksi Keparahan Kecelakaan", layout="wide")
+
+st.markdown(
+    """
+    <style>
+    div.stButton > button {
+        background-color: #d9b382;
+        color: #2f2f2f;
+        border: 1px solid #b89b6d;
+        box-shadow: none;
+    }
+    div.stButton > button:hover {
+        background-color: #c9a56a;
+    }
+    div.stButton > button:focus {
+        outline: 2px solid #8f6c3d;
+    }
+    </style>
+    """,
+    unsafe_allow_html=True,
+)
 
 #LOAD
 @st.cache_resource
@@ -45,10 +66,10 @@ SEV_ACTION = {
 # HEADER
 st.markdown(
     f"""
-    <div style="background:linear-gradient(90deg,#1B263F,#2E6BE6);padding:18px 24px;border-radius:10px">
-      <h1 style="color:white;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
-      <p style="color:#C8D6F5;margin:4px 0 0 0">
-      Smart City - Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
+    <div style="background:linear-gradient(90deg,#f4f1e0,#d5cbb2);padding:18px 24px;border-radius:10px">
+      <h1 style="color:#2f2f2f;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
+      <p style="color:#5a533f;margin:4px 0 0 0">
+      Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -102,7 +123,7 @@ with tab_pred:
 
     with right:
         st.subheader("Hasil Prediksi")
-        if st.button("Prediksi Tingkat Keparahan", type="primary", use_container_width=True):
+        if st.button("Prediksi Tingkat Keparahan", use_container_width=True):
             label, proba = predict(user)
             color = SEV_COLOR[label]
             st.markdown(
@@ -112,7 +133,12 @@ with tab_pred:
             st.info(f"Rekomendasi aksi: {SEV_ACTION[label]}")
             if proba is not None:
                 pr = pd.DataFrame({"Kelas": class_names, "Probabilitas": proba})
-                st.bar_chart(pr.set_index("Kelas"))
+                chart = alt.Chart(pr).mark_bar(color="#b46b0d").encode(
+                    x=alt.X("Kelas:N", sort=None),
+                    y=alt.Y("Probabilitas:Q"),
+                    tooltip=["Kelas", "Probabilitas"]
+                )
+                st.altair_chart(chart, use_container_width=True)
                 st.caption("Distribusi probabilitas tiap kelas.")
         else:
             st.write("Klik tombol untuk menjalankan prediksi.")
@@ -177,7 +203,14 @@ with tab_eksplor:
             with g1:
                 st.markdown("**Distribusi Tingkat Keparahan**")
                 dist = fdf["tingkat_keparahan"].value_counts().reindex(class_names).fillna(0)
-                st.bar_chart(dist)
+                dist_df = dist.reset_index()
+                dist_df.columns = ["Kelas", "Jumlah"]
+                chart = alt.Chart(dist_df).mark_bar(color="#b46b0d").encode(
+                    x=alt.X("Kelas:N", sort=class_names),
+                    y=alt.Y("Jumlah:Q"),
+                    tooltip=["Kelas", "Jumlah"]
+                )
+                st.altair_chart(chart, use_container_width=True)
             with g2:
                 dim = st.selectbox("Lihat persen Berat per dimensi",
                                    ["kondisi_cuaca", "jenis_kendaraan", "kota",
@@ -185,8 +218,15 @@ with tab_eksplor:
                 rate = (fdf.groupby(dim)["tingkat_keparahan"]
                         .apply(lambda s: (s == "Berat").mean() * 100)
                         .round(1).sort_values(ascending=False))
-                st.markdown(f"**Persen Berat per {dim}**")
-                st.bar_chart(rate)
+                rate_df = rate.reset_index()
+                rate_df.columns = [dim, "Persentase"]
+                st.markdown(f"**Persentase Berat per {dim}**")
+                chart = alt.Chart(rate_df).mark_bar(color="#b46b0d").encode(
+                    x=alt.X(f"{dim}:N", sort=alt.EncodingSortField(field="Persentase", order="descending")),
+                    y=alt.Y("Persentase:Q"),
+                    tooltip=[dim, "Persentase"]
+                )
+                st.altair_chart(chart, use_container_width=True)
 
             st.markdown("**Data Terfilter**")
             st.dataframe(fdf, use_container_width=True, height=280)
