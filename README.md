@@ -37,3 +37,4 @@ streamlit run app.py
   (mean Macro F1 ≈ 0.848) mengungguli Random Forest secara **signifikan** (p = 0.0002).
 - **Model final**: Macro F1 ≈ **0.856**, Accuracy ≈ **0.87** pada test set.
 # streamlit-traffic
+# streamlit-traffic-accident-severity
