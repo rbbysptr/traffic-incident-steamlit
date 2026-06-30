@@ -54,10 +54,10 @@ SEV_ACTION = {
 # ----------------------------------------------------------------- HEADER
 st.markdown(
     f"""
-    <div style="background:linear-gradient(90deg,#1B263F,#2E6BE6);padding:18px 24px;border-radius:10px">
-      <h1 style="color:white;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
-      <p style="color:#C8D6F5;margin:4px 0 0 0">
-      Smart City - Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
+    <div style="background:linear-gradient(90deg,#f5f5f5,#e8e8e8);padding:18px 24px;border-radius:10px">
+      <h1 style="color:#111111;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
+      <p style="color:#333333;margin:4px 0 0 0">
+      Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -68,7 +68,7 @@ c3.metric("Kelas Output", " / ".join(class_names))
 
 tab_pred, tab_eksplor = st.tabs(["Prediksi", "Eksplorasi Data (Filter Dinamis)"])
 
-# ================================================================= TAB 1: PREDIKSI
+#TAB 1 PREDIKSI
 with tab_pred:
     st.sidebar.header("Input Kondisi Kecelakaan")
 
@@ -126,7 +126,7 @@ with tab_pred:
         else:
             st.write("Klik tombol untuk menjalankan prediksi.")
 
-# ================================================================= TAB 2: EKSPLORASI / FILTER DINAMIS
+#TAB 2 EKSPLORASI / FILTER DINAMIS
 with tab_eksplor:
     if df is None:
         st.warning("File 'cleaned_accident.csv' tidak ditemukan. "
@@ -203,7 +203,7 @@ with tab_eksplor:
                                fdf.to_csv(index=False).encode("utf-8"),
                                "accident_filtered.csv", "text/csv")
 
-# ----------------------------------------------------------------- FOOTER
+# FOOTER
 with st.expander("Tentang model dan faktor risiko utama"):
     st.markdown(
         """
