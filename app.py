@@ -10,6 +10,7 @@ Prasyarat: file 'model_accident_severity.joblib' dan 'cleaned_accident.csv'
 import numpy as np
 import pandas as pd
 import streamlit as st
+import altair as alt
 import joblib
 
 st.set_page_config(page_title="Prediksi Keparahan Kecelakaan", layout="wide")
@@ -121,7 +122,12 @@ with tab_pred:
             st.info(f"Rekomendasi aksi: {SEV_ACTION[label]}")
             if proba is not None:
                 pr = pd.DataFrame({"Kelas": class_names, "Probabilitas": proba})
-                st.bar_chart(pr.set_index("Kelas"))
+                chart = alt.Chart(pr).mark_bar(color="#f39c12").encode(
+                    x=alt.X("Kelas:N", sort=None),
+                    y=alt.Y("Probabilitas:Q"),
+                    tooltip=["Kelas", "Probabilitas"]
+                )
+                st.altair_chart(chart, use_container_width=True)
                 st.caption("Distribusi probabilitas tiap kelas.")
         else:
             st.write("Klik tombol untuk menjalankan prediksi.")
@@ -186,7 +192,14 @@ with tab_eksplor:
             with g1:
                 st.markdown("**Distribusi Tingkat Keparahan**")
                 dist = fdf["tingkat_keparahan"].value_counts().reindex(class_names).fillna(0)
-                st.bar_chart(dist)
+                dist_df = dist.reset_index()
+                dist_df.columns = ["Kelas", "Jumlah"]
+                chart = alt.Chart(dist_df).mark_bar(color="#f39c12").encode(
+                    x=alt.X("Kelas:N", sort=class_names),
+                    y=alt.Y("Jumlah:Q"),
+                    tooltip=["Kelas", "Jumlah"]
+                )
+                st.altair_chart(chart, use_container_width=True)
             with g2:
                 dim = st.selectbox("Lihat persen Berat per dimensi",
                                    ["kondisi_cuaca", "jenis_kendaraan", "kota",
@@ -194,8 +207,15 @@ with tab_eksplor:
                 rate = (fdf.groupby(dim)["tingkat_keparahan"]
                         .apply(lambda s: (s == "Berat").mean() * 100)
                         .round(1).sort_values(ascending=False))
+                rate_df = rate.reset_index()
+                rate_df.columns = [dim, "Persentase"]
                 st.markdown(f"**Persen Berat per {dim}**")
-                st.bar_chart(rate)
+                chart = alt.Chart(rate_df).mark_bar(color="#f39c12").encode(
+                    x=alt.X(f"{dim}:N", sort=alt.EncodingSortField(field="Persentase", order="descending")),
+                    y=alt.Y("Persentase:Q"),
+                    tooltip=[dim, "Persentase"]
+                )
+                st.altair_chart(chart, use_container_width=True)
 
             st.markdown("**Data Terfilter**")
             st.dataframe(fdf, use_container_width=True, height=280)
