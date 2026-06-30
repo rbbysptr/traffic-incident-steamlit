@@ -38,3 +38,4 @@ streamlit run app.py
 - **Model final**: Macro F1 ≈ **0.856**, Accuracy ≈ **0.87** pada test set.
 # streamlit-traffic
 # streamlit-traffic-accident-severity
+# streamlit-traffic-accident-severity
