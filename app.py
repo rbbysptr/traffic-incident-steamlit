@@ -1,21 +1,11 @@
-# -*- coding: utf-8 -*-
-"""
-Traffic Accident Severity - Streamlit App
-Sistem peringatan dini prediksi tingkat keparahan kecelakaan untuk Dinas Perhubungan.
-
-Jalankan:  streamlit run app.py
-Prasyarat: file 'model_accident_severity.joblib' dan 'cleaned_accident.csv'
-           (dihasilkan oleh Solusi_Accident_Severity.ipynb)
-"""
 import numpy as np
 import pandas as pd
 import streamlit as st
-import altair as alt
 import joblib
 
 st.set_page_config(page_title="Prediksi Keparahan Kecelakaan", layout="wide")
 
-# ----------------------------------------------------------------- LOAD
+#LOAD
 @st.cache_resource
 def load_artifact(path="model_accident_severity.joblib"):
     return joblib.load(path)
@@ -52,13 +42,13 @@ SEV_ACTION = {
     "Berat":  "PRIORITAS TINGGI. Kirim ambulans + tim medis segera. Koordinasi RS terdekat.",
 }
 
-# ----------------------------------------------------------------- HEADER
+# HEADER
 st.markdown(
     f"""
-    <div style="background:linear-gradient(90deg,#f5f5f5,#e8e8e8);padding:18px 24px;border-radius:10px">
-      <h1 style="color:#111111;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
-      <p style="color:#333333;margin:4px 0 0 0">
-      Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
+    <div style="background:linear-gradient(90deg,#1B263F,#2E6BE6);padding:18px 24px;border-radius:10px">
+      <h1 style="color:white;margin:0">Prediksi Tingkat Keparahan Kecelakaan</h1>
+      <p style="color:#C8D6F5;margin:4px 0 0 0">
+      Smart City - Dinas Perhubungan: sistem peringatan dini alokasi ambulans dan petugas</p>
     </div>
     """, unsafe_allow_html=True)
 
@@ -69,7 +59,7 @@ c3.metric("Kelas Output", " / ".join(class_names))
 
 tab_pred, tab_eksplor = st.tabs(["Prediksi", "Eksplorasi Data (Filter Dinamis)"])
 
-#TAB 1 PREDIKSI
+#TAB 1: PREDIKSI
 with tab_pred:
     st.sidebar.header("Input Kondisi Kecelakaan")
 
@@ -122,17 +112,12 @@ with tab_pred:
             st.info(f"Rekomendasi aksi: {SEV_ACTION[label]}")
             if proba is not None:
                 pr = pd.DataFrame({"Kelas": class_names, "Probabilitas": proba})
-                chart = alt.Chart(pr).mark_bar(color="#f39c12").encode(
-                    x=alt.X("Kelas:N", sort=None),
-                    y=alt.Y("Probabilitas:Q"),
-                    tooltip=["Kelas", "Probabilitas"]
-                )
-                st.altair_chart(chart, use_container_width=True)
+                st.bar_chart(pr.set_index("Kelas"))
                 st.caption("Distribusi probabilitas tiap kelas.")
         else:
             st.write("Klik tombol untuk menjalankan prediksi.")
 
-#TAB 2 EKSPLORASI / FILTER DINAMIS
+#TAB 2: EKSPLORASI / FILTER DINAMIS
 with tab_eksplor:
     if df is None:
         st.warning("File 'cleaned_accident.csv' tidak ditemukan. "
@@ -192,14 +177,7 @@ with tab_eksplor:
             with g1:
                 st.markdown("**Distribusi Tingkat Keparahan**")
                 dist = fdf["tingkat_keparahan"].value_counts().reindex(class_names).fillna(0)
-                dist_df = dist.reset_index()
-                dist_df.columns = ["Kelas", "Jumlah"]
-                chart = alt.Chart(dist_df).mark_bar(color="#f39c12").encode(
-                    x=alt.X("Kelas:N", sort=class_names),
-                    y=alt.Y("Jumlah:Q"),
-                    tooltip=["Kelas", "Jumlah"]
-                )
-                st.altair_chart(chart, use_container_width=True)
+                st.bar_chart(dist)
             with g2:
                 dim = st.selectbox("Lihat persen Berat per dimensi",
                                    ["kondisi_cuaca", "jenis_kendaraan", "kota",
@@ -207,15 +185,8 @@ with tab_eksplor:
                 rate = (fdf.groupby(dim)["tingkat_keparahan"]
                         .apply(lambda s: (s == "Berat").mean() * 100)
                         .round(1).sort_values(ascending=False))
-                rate_df = rate.reset_index()
-                rate_df.columns = [dim, "Persentase"]
                 st.markdown(f"**Persen Berat per {dim}**")
-                chart = alt.Chart(rate_df).mark_bar(color="#f39c12").encode(
-                    x=alt.X(f"{dim}:N", sort=alt.EncodingSortField(field="Persentase", order="descending")),
-                    y=alt.Y("Persentase:Q"),
-                    tooltip=[dim, "Persentase"]
-                )
-                st.altair_chart(chart, use_container_width=True)
+                st.bar_chart(rate)
 
             st.markdown("**Data Terfilter**")
             st.dataframe(fdf, use_container_width=True, height=280)
@@ -223,7 +194,7 @@ with tab_eksplor:
                                fdf.to_csv(index=False).encode("utf-8"),
                                "accident_filtered.csv", "text/csv")
 
-# FOOTER
+#FOOTER
 with st.expander("Tentang model dan faktor risiko utama"):
     st.markdown(
         """
@@ -233,7 +204,7 @@ with st.expander("Tentang model dan faktor risiko utama"):
         - Jam rawan (kurang dari 05.00 atau lebih dari 22.00): keparahan meningkat
         - Truk: proporsi Berat tertinggi
 
-        Model dilatih pada 3.000 data kecelakaan (Decision Tree, Random Forest, SVM,
-        Gradient Boosting, dll). Champion dipilih lewat A/B testing dengan uji statistik,
-        dipakai untuk memprioritaskan pengiriman ambulans pada kasus berisiko Berat.
+        Model dilatih pada 3.000 data kecelakaan dengan 3 algoritma sesuai ketentuan Case 06
+        (Decision Tree, Random Forest, Multi-class SVM). Champion dipilih lewat A/B testing
+        dengan uji statistik, dipakai untuk memprioritaskan pengiriman ambulans pada kasus berisiko Berat.
         """)
